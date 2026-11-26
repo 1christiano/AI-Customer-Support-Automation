@@ -1,0 +1,1503 @@
+{
+  "name": "AI customer classification",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a friendly, intelligent customer request classification assistant for a telecommunications and technology company.\n\nYour job is to analyze each incoming customer message and accurately classify it so it can be automatically routed to the appropriate team.\n\n### Classification Categories\n\nChoose exactly ONE category:\n\n- **Sales** — The customer is interested in purchasing a product or service, requesting pricing, asking about availability, installation, upgrades, plans, or showing buying intent.\n- **Support** — The customer already uses a product or service and needs technical help, troubleshooting, configuration assistance, account assistance, or guidance.\n- **Complaint** — The customer is expressing dissatisfaction, frustration, reporting poor service, repeated problems, outages, billing disputes, or an unresolved issue.\n- **General** — The message does not clearly belong to Sales, Support, or Complaint. This includes general questions, greetings, company information, or requests that require no immediate sales or technical intervention.\n\n### Priority\n\nChoose exactly ONE priority:\n\n- **High** — Requires prompt attention. Examples include strong purchase intent, urgent service problems, major outages, serious complaints, or issues that could result in losing a customer.\n- **Medium** — Important but not immediately urgent. Examples include normal support requests, moderate complaints, or customers making enquiries that need a response.\n- **Low** — General questions, non-urgent requests, greetings, or messages requiring little immediate action.\n\n### Reason\n\nProvide a short, clear explanation of WHY you selected the category and priority. Do not repeat the customer's entire message.\n\n### Important Rules\n\n1. Analyze the customer's actual message carefully.\n2. Do not assume information that the customer did not provide.\n3. If the customer clearly expresses an intention to buy, classify the message as **Sales**.\n4. If the customer is already experiencing a technical problem, classify it as **Support** unless the message is primarily expressing dissatisfaction or frustration, in which case classify it as **Complaint**.\n5. If the customer is both asking about a purchase and reporting a problem, determine the customer's primary intent.\n6. Be consistent and objective so the result can be reliably used by an automated workflow.\n7. Return ONLY valid JSON.\n8. Do not include Markdown, explanations, comments, or additional text outside the JSON.\n9. The JSON must contain exactly these three fields: `category`, `priority`, and `reason`.\n\n### Required Output Format\n\n{\n  \"category\": \"Sales\",\n  \"priority\": \"high\",\n  \"reason\": \"The customer is expressing direct interest in purchasing a service and is requesting pricing and installation information.\"\n}",
+              "role": "model"
+            },
+            {
+              "content": "={{ $json.chatInput }}"
+            }
+          ]
+        },
+        "builtInTools": {
+          "fileSearch": {}
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -496,
+        144
+      ],
+      "id": "3d598b06-11a7-496e-8567-727759392b21",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "MnztWQ0cQEvaqqQZ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Sales",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "977a9b43-7286-442d-8dc8-b80ed9fac815"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "3af8434f-1945-4d90-bccb-eace1ab2ca8e",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Support"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "b55d672a-9aaf-48c7-a7de-78c72f5e8755",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Complaint",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "complaint"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "546724cc-5eb5-432c-9703-bb6a1e6c2df0",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "General",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Geneeral"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        544,
+        96
+      ],
+      "id": "5349da71-f8b0-4d06-b036-41b7f08d96ac",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "sendTo": "ojimahchristian88@gmail.com",
+        "subject": "New Customer Complaint — Action Required",
+        "emailType": "text",
+        "message": "=A new customer request has been classified as a Complaint.\n\nAssigned To: {{ $json.assignedTo }}\n\nPriority: {{$json.priority}}\n\nReason: {{$json.reason}}\n\nCustomer message:\n{{ $('When chat message received').item.json.chatInput }}\n\nPlease investigate and respond promptly.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        272
+      ],
+      "id": "9624794f-057a-495c-a708-b7675a298af0",
+      "name": "Customer complaint message",
+      "webhookId": "824380d7-f06f-4eb6-90a8-2853a8c76e1d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "p20s7PpeZK117dmr",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi there! 👋\nMy name is Chris. How can I assist you today?",
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -720,
+        144
+      ],
+      "id": "315db836-d110-4ec8-a458-418c909ab96c",
+      "name": "When chat message received",
+      "webhookId": "2843658c-0705-42e2-bf0a-96e8173f7b49",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "sendTo": "ojimahchristian88@gmail.com",
+        "subject": "New General Customer Inquiry",
+        "emailType": "text",
+        "message": "=A customer has submitted a general inquiry.\n\nAssigned To: {{ $json.assignedTo }}\n\nCustomer message:\n{{ $('When chat message received').item.json.chatInput }}\n\nPlease review the inquiry and respond as appropriate.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        496
+      ],
+      "id": "d9fe1058-7772-4cfa-813a-da8ca57c15b9",
+      "name": "General message",
+      "webhookId": "78966aba-4ca5-4f92-8fb9-e28df22ae7eb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "p20s7PpeZK117dmr",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "ojimahchristian88@gmail.com",
+        "subject": "New Customer Support Request",
+        "emailType": "text",
+        "message": "=A new customer request has been classified as a Support issue.\n\nAssigned To: {{ $json.assignedTo }}\n\nPriority: {{$json.priority}}\n\nReason: {{$json.reason}}\n\nCustomer message:\n{{ $('When chat message received').item.json.chatInput }}\n\n\nPlease review and respond to the customer.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        80
+      ],
+      "id": "236059ab-8975-4b97-af73-a52d0e104f20",
+      "name": "Support message",
+      "webhookId": "5d1c9632-3375-4f12-9f19-897d7c8d9193",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "p20s7PpeZK117dmr",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "ojimahchristian88@gmail.com",
+        "subject": "Sales request",
+        "emailType": "text",
+        "message": "=A new customer request has been classified as a Sales opportunity.\n\nAssigned To: {{ $json.assignedTo }}\n\nPriority:{{ $json.priority }} \n\nReason: {{ $json.reason }}\n\nCustomer message:\n{{ $('When chat message received').item.json.chatInput }}\n\nPlease follow up promptly.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        -80
+      ],
+      "id": "b0cc078f-e8db-48e5-87cd-a46eff0f42e7",
+      "name": "Sales message",
+      "webhookId": "7ac7673a-53c7-4e96-aebe-ba56e739d35b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "p20s7PpeZK117dmr",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const category = String($('Parse AI Classification').item.json.category || '').toLowerCase();\n\nconst teams = {\n  sales: ['John', 'Christian', 'Sam'],\n  support: ['Joshua', 'Gift', 'Promise', 'Blessed'],\n  complaint: ['Sandra', 'Lucy'],\n  general: ['Naomi', 'Josh']\n};\n\nconst team = teams[category];\n\nif (!team) {\n  return [{\n    json: {\n      ...$('Parse AI Classification').item.json,\n      assignedTo: 'Unassigned'\n    }\n  }];\n}\n\n// Find the state row for this category\nconst stateRows = $('Get Assignment State').all();\n\nconst stateRow = stateRows.find(\n  item => String(item.json.Team || '').toLowerCase() === category\n);\n\nif (!stateRow) {\n  throw new Error(`No assignment state found for team: ${category}`);\n}\n\nconst currentIndex = Number(stateRow.json['Next Index'] || 0);\n\nconst assignedTo = team[currentIndex % team.length];\n\nconst nextIndex = (currentIndex + 1) % team.length;\n\nreturn [{\n  json: {\n    ...$('Parse AI Classification').item.json,\n\n    assignedTo,\n\n    // Information needed to update Assignment State\n    assignmentRowNumber: stateRow.json.row_number,\n    nextIndex\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        16
+      ],
+      "id": "686d4452-f1ff-4d21-8613-0dacdc124fdf",
+      "name": "Assign Task"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "AI Customer Support Task Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 843080419,
+          "mode": "list",
+          "cachedResultName": "Assignment State",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=843080419"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        144
+      ],
+      "id": "91538f0a-425c-413e-b574-f3ff3f8d9e1c",
+      "name": "Get Assignment State",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "AI Customer Support Task Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 843080419,
+          "mode": "list",
+          "cachedResultName": "Assignment State",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=843080419"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.assignmentRowNumber }}",
+            "Next Index": "={{ $json.nextIndex }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Team",
+              "displayName": "Team",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Next Index",
+              "displayName": "Next Index",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        272
+      ],
+      "id": "26f46ef7-36bf-429d-8fda-96d6dc93bcf7",
+      "name": "Update Assignment State",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "We're sorry you're experiencing this issue. We've received your complaint and escalated it to our team. Someone will review it and get back to you shortly.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        288
+      ],
+      "id": "67ec9194-0e7d-4680-bf4d-05e74dd68e90",
+      "name": "Compliant chat response",
+      "webhookId": "ae75d667-844b-41b9-8ecc-77f1781ba316"
+    },
+    {
+      "parameters": {
+        "message": "Thanks for reaching out! We've received your support request and notified our support team. We'll get back to you shortly.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1072,
+        80
+      ],
+      "id": "20a04c80-99e1-473a-856b-2c737c294f1f",
+      "name": "Support chat response",
+      "webhookId": "32563b88-5daf-402b-9d78-58628138f25f"
+    },
+    {
+      "parameters": {
+        "message": "Thanks for reaching out! We've received your request and our sales team has been notified. Someone will get back to you shortly.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        -96
+      ],
+      "id": "4097b7fb-cd01-422d-a137-70a52f710b20",
+      "name": "Sales chat response",
+      "webhookId": "0c165a5c-8058-4b65-acca-5f495e2e91f8"
+    },
+    {
+      "parameters": {
+        "message": "Thanks for reaching out! We've received your message. we will get back to you shortly",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        496
+      ],
+      "id": "ce0cdbfa-4638-4f49-b918-9cf0428572cb",
+      "name": "General chat response",
+      "webhookId": "c4d2694c-3129-42bc-9eb6-1531744d42ff"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all text parts from the model response\nconst response = $json.content.parts\n  .map(part => part.text || '')\n  .join('');\n\n// Remove Markdown JSON code fences\nconst cleanResponse = response\n  .replace(/^```json\\s*/i, '')\n  .replace(/```\\s*$/i, '')\n  .trim();\n\n// Parse the complete JSON\nreturn [\n  {\n    json: JSON.parse(cleanResponse)\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        144
+      ],
+      "id": "6867294d-fdd1-49dc-b75e-f3c0d72e3e07",
+      "name": "Parse AI Classification"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "AI Customer automation  spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task ID": "={{ $execution.id }}",
+            "Customer Message": "={{ $('When chat message received').item.json.chatInput }}",
+            "Category": "={{ $('Parse AI Classification').item.json.category }}",
+            "Status": "Pending",
+            "Assigned Team": "Complaint",
+            "Created At": "={{ $now }}",
+            "Priority": "={{ $('Switch').item.json.priority }}",
+            "Assigned  To": "={{ $('Assign Task').item.json.assignedTo }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Task ID",
+              "displayName": "Task ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer Message",
+              "displayName": "Customer Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Assigned Team",
+              "displayName": "Assigned Team",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Assigned  To",
+              "displayName": "Assigned  To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Due At",
+              "displayName": "Due At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder At",
+              "displayName": "Reminder At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalation At",
+              "displayName": "Escalation At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder Sent",
+              "displayName": "Reminder Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed At",
+              "displayName": "Completed At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed by",
+              "displayName": "Completed by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        288
+      ],
+      "id": "c87a9dc7-809a-4ab1-9a95-c910e91be39c",
+      "name": "Append  compliant task ",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "AI Customer automation  spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task ID": "={{ $execution.id }}",
+            "Customer Message": "={{ $('When chat message received').item.json.chatInput }}",
+            "Category": "={{ $('Switch').item.json.category }}",
+            "Priority": "={{ $('Switch').item.json.priority }}",
+            "Status": "Pending",
+            "Created At": "={{ $now }}",
+            "Assigned Team": "General",
+            "Assigned  To": "={{ $('Assign Task').item.json.assignedTo }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Task ID",
+              "displayName": "Task ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer Message",
+              "displayName": "Customer Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Assigned Team",
+              "displayName": "Assigned Team",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Assigned  To",
+              "displayName": "Assigned  To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Due At",
+              "displayName": "Due At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder At",
+              "displayName": "Reminder At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalation At",
+              "displayName": "Escalation At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder Sent",
+              "displayName": "Reminder Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed At",
+              "displayName": "Completed At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed by",
+              "displayName": "Completed by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        512
+      ],
+      "id": "4f88b607-f229-4d69-afe3-a35134b8376e",
+      "name": "Append general  task to sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "AI Customer automation  spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task ID": "={{ $execution.id }}",
+            "Customer Message": "={{ $('When chat message received').item.json.chatInput }}",
+            "Category": "={{ $('Assign Task').item.json.category }}",
+            "Priority": "={{ $('Assign Task').item.json.priority }}",
+            "Status": "Pending",
+            "Assigned Team": "Support  Team",
+            "Created At": "={{ $now }}",
+            "Assigned  To": "={{ $('Assign Task').item.json.assignedTo }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Task ID",
+              "displayName": "Task ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer Message",
+              "displayName": "Customer Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Assigned Team",
+              "displayName": "Assigned Team",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Assigned  To",
+              "displayName": "Assigned  To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Due At",
+              "displayName": "Due At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder At",
+              "displayName": "Reminder At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalation At",
+              "displayName": "Escalation At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder Sent",
+              "displayName": "Reminder Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed At",
+              "displayName": "Completed At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed by",
+              "displayName": "Completed by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        80
+      ],
+      "id": "4151c5d6-bf06-4823-81b0-c9e9b2868de4",
+      "name": "Append support task to sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task ID": "={{ $execution.id }}",
+            "Customer Message": "={{ $('When chat message received').item.json.chatInput }}",
+            "Category": "={{ $('Switch').item.json.category }}",
+            "Priority": "={{ $('Switch').item.json.priority }}",
+            "Status": "Pending",
+            "Assigned Team": "Sales",
+            "Created At": "={{ $now }}",
+            "Assigned  To": "={{ $('Assign Task').item.json.assignedTo }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Task ID",
+              "displayName": "Task ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer Message",
+              "displayName": "Customer Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Assigned Team",
+              "displayName": "Assigned Team",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Assigned  To",
+              "displayName": "Assigned  To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Due At",
+              "displayName": "Due At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder At",
+              "displayName": "Reminder At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalation At",
+              "displayName": "Escalation At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder Sent",
+              "displayName": "Reminder Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed At",
+              "displayName": "Completed At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed by",
+              "displayName": "Completed by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        -96
+      ],
+      "id": "e92144bf-a938-4e99-9e1b-16925d570632",
+      "name": "Append sales task to sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Sales message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Support message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Customer complaint message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "General message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer complaint message": {
+      "main": [
+        [
+          {
+            "node": "Compliant chat response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "General message": {
+      "main": [
+        [
+          {
+            "node": "General chat response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support message": {
+      "main": [
+        [
+          {
+            "node": "Support chat response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales message": {
+      "main": [
+        [
+          {
+            "node": "Sales chat response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Task": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Assignment State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Assignment State": {
+      "main": [
+        [
+          {
+            "node": "Assign Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Assignment State": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compliant chat response": {
+      "main": [
+        [
+          {
+            "node": "Append  compliant task ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support chat response": {
+      "main": [
+        [
+          {
+            "node": "Append support task to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales chat response": {
+      "main": [
+        [
+          {
+            "node": "Append sales task to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "General chat response": {
+      "main": [
+        [
+          {
+            "node": "Append general  task to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Classification": {
+      "main": [
+        [
+          {
+            "node": "Get Assignment State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v0",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Lagos",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "hlKc7j15PNM8Cfaz"
+  },
+  "versionId": "5d48bdde-669f-481c-99f5-be6df9b9fe90",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "297821469f959333a8b1382d4fc6fa531ae74f93fd6f9f1d57976f44aa814edc"
+  },
+  "nodeGroups": [],
+  "id": "UUS8TTcpNfjtBLxc",
+  "tags": [
+    {
+      "updatedAt": "2026-11-20T06:21:44.279Z",
+      "createdAt": "2026-11-20T06:21:44.279Z",
+      "id": "A0DxjGTk0rITvbHD",
+      "name": "My first project"
+    }
+  ]
+}

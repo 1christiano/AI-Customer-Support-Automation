@@ -1,0 +1,751 @@
+{
+  "name": "Customer Escalation / reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -512,
+        0
+      ],
+      "id": "bfc90d89-0bd9-4f31-8720-7902b10d9afe",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const now = new Date();\n\nconst results = [];\n\nfor (const item of $input.all()) {\n  const task = item.json;\n\n  // Only monitor pending tasks\n  if (String(task.Status || '').toLowerCase() !== 'pending') {\n    continue;\n  }\n\n  const priority = String(task.Priority || '').toLowerCase();\n\n  let slaMinutes;\n\n  if (priority === 'high') {\n    slaMinutes = 30;\n  } else if (priority === 'medium') {\n    slaMinutes = 120;\n  } else {\n    slaMinutes = 1440;\n  }\n\n  const createdAt = new Date(task['Created At']);\n\n  if (isNaN(createdAt.getTime())) {\n    continue;\n  }\n\n  // Calculate SLA times\n  const dueAt = new Date(\n    createdAt.getTime() + slaMinutes * 60 * 1000\n  );\n\n  const escalationAt = new Date(\n    dueAt.getTime() + slaMinutes * 60 * 1000\n  );\n\n  const reminderSent =\n    String(task['Reminder Sent'] || '').toLowerCase() === 'yes';\n\n  const escalated =\n    String(task['Escalated'] || '').toLowerCase() === 'yes';\n\n  let action = null;\n\n  // Reminder after SLA expires\n  if (now >= dueAt && !reminderSent) {\n    action = 'reminder';\n  }\n\n  // Escalation after second SLA period expires\n  if (\n    now >= escalationAt &&\n    reminderSent &&\n    !escalated\n  ) {\n    action = 'escalation';\n  }\n\n  // Only continue when an action is required\n  if (action) {\n    results.push({\n      json: {\n        ...task,\n        action,\n\n        // Keep all calculated timestamps in UTC ISO format\n        calculatedDueAt: dueAt.toISOString(),\n        calculatedEscalationAt: escalationAt.toISOString(),\n\n        // Record the actual time this action was processed\n        processedAt: now.toISOString()\n      }\n    });\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -160
+      ],
+      "id": "f3c7314d-bb3c-4991-a12c-cf2c4fc7fc74",
+      "name": "Check SLA"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "reminder",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2b322d39-5dbb-4bee-b3e5-db9aa4aab65f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reminder"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "bc26a8c3-9aee-4e35-bbae-5b25437770fc",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "escalation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "escalation"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -48,
+        -32
+      ],
+      "id": "865feeba-7193-4a39-8078-489d313fb8a7",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "sendTo": "ojimahchristian88@gmail.com",
+        "subject": "=⚠️ SLA Reminder Task Assigned To: {{ $json[\"Assigned  To\"] }}  ",
+        "emailType": "text",
+        "message": "=SLA REMINDER\n\nA customer task has exceeded its response SLA.\nAssigned To: {{ $json[\"Assigned  To\"] }}\nTask ID: {{ $json[\"Task ID\"] }}\nTeam: {{ $json[\"Assigned Team\"] }}\nPriority: {{ $json.Priority }}\nCategory: {{ $json.Category }}\n\nCustomer message:\n{{ $json[\"Customer Message\"] }}\n\nThe task is still marked as Pending.\n\nPlease follow up with this customer as soon as possible.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        -208
+      ],
+      "id": "60288d82-b4ce-4ddd-92fd-5968daaae0bd",
+      "name": "Send a message",
+      "webhookId": "2993123f-e571-4ad3-91b6-f422e78e1736",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "p20s7PpeZK117dmr",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "ojimahnaomi25@gmail.com",
+        "subject": "=🚨 ESCALATION — Unresolved Task for {{ $json[\"Assigned  To\"] }} ",
+        "emailType": "text",
+        "message": "=URGENT TASK ESCALATION \nA customer task has remained unresolved after the initial SLA reminder.\n\nAssigned To: {{ $json[\"Assigned  To\"] }}\n\nTask ID: {{ $json[\"Task ID\"] }} \n\nTeam: {{ $json[\"Assigned Team\"] }} \n\nPriority: {{ $json.Priority }}\n\nCategory: {{ $json.Category }} \n\nCustomer message: {{ $json[\"Customer Message\"] }} \n\nThe assigned team has not completed the task within the escalation window.  Please review and take action.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        0
+      ],
+      "id": "5ad9ad95-04e7-4776-b254-e899440f907c",
+      "name": "Send a message1",
+      "webhookId": "b4fe1d0e-5bd0-40d2-9aa8-a394f3f4ae65",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "p20s7PpeZK117dmr",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "AI Customer automation  spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Check SLA').item.json.row_number }}",
+            "Reminder Sent": "Yes",
+            "Reminder At": "={{ $now }}",
+            "Due At": "={{ $('Check SLA').item.json.calculatedDueAt }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Task ID",
+              "displayName": "Task ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Customer Message",
+              "displayName": "Customer Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Assigned Team",
+              "displayName": "Assigned Team",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Assigned  To",
+              "displayName": "Assigned  To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Due At",
+              "displayName": "Due At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder At",
+              "displayName": "Reminder At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalation At",
+              "displayName": "Escalation At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Reminder Sent",
+              "displayName": "Reminder Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Completed At",
+              "displayName": "Completed At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed by",
+              "displayName": "Completed by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        416,
+        -208
+      ],
+      "id": "37fbddc6-6ff1-4e61-be36-9a65139e0d92",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "AI Customer automation  spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Check SLA').item.json.row_number }}",
+            "Escalated": "Yes",
+            "Escalation At": "={{ $now }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Task ID",
+              "displayName": "Task ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Customer Message",
+              "displayName": "Customer Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Assigned Team",
+              "displayName": "Assigned Team",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Assigned  To",
+              "displayName": "Assigned  To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Due At",
+              "displayName": "Due At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Reminder At",
+              "displayName": "Reminder At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Escalation At",
+              "displayName": "Escalation At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder Sent",
+              "displayName": "Reminder Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed At",
+              "displayName": "Completed At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Completed by",
+              "displayName": "Completed by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        0
+      ],
+      "id": "00483a10-607f-401c-b90a-f375e4c91241",
+      "name": "Update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ",
+          "mode": "list",
+          "cachedResultName": "AI Customer automation  spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cKqRxgdXpmBOBXZELpPOEoGZ4d6rhjS8Yq3vsgjA_wQ/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -352,
+        -80
+      ],
+      "id": "752cd02d-5468-401c-89e0-aaf03a64248e",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aDvb0fczqejcufAv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1574875284799357111",
+          "mode": "list",
+          "cachedResultName": "AI Customer Support Operations",
+          "cachedResultUrl": "https://discord.com/channels/1574875284799357111"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1574875594179616808",
+          "mode": "list",
+          "cachedResultName": "task-escalations",
+          "cachedResultUrl": "https://discord.com/channels/1574875284799357111/1574875594179616808"
+        },
+        "content": "=🚨 TASK ESCALATION\n\nTask ID: {{ $json[\"Task ID\"] }}\nAssigned To: {{ $json[\"Assigned  To\"] }}\nTeam: {{ $json[\"Assigned Team\"] }}\nPriority: {{ $json[\"Priority\"] }}\nCategory: {{ $json[\"Category\"] }}\n\nCustomer Issue:\n{{ $json[\"Customer Message\"] }}\n\n⚠️ This task has exceeded its SLA and requires attention.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        256,
+        192
+      ],
+      "id": "3c4721ea-f705-47e3-aada-c78c5164c827",
+      "name": "Send a message2",
+      "webhookId": "4c5d2437-b3c5-4f5f-bbe6-95a9c656d553",
+      "credentials": {
+        "discordBotApi": {
+          "id": "k1vy6qwsTaTZqImw",
+          "name": "Discord Bot account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check SLA": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Check SLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet1": {
+      "main": [
+        []
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Lagos",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "hlKc7j15PNM8Cfaz"
+  },
+  "versionId": "cabc4556-f63c-4a0d-a2cf-4bf418cd7abf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "297821469f959333a8b1382d4fc6fa531ae74f93fd6f9f1d57976f44aa814edc"
+  },
+  "nodeGroups": [],
+  "id": "sd6AplHPt7uhJuAb",
+  "tags": []
+}

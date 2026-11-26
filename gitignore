@@ -1,0 +1,32 @@
+# n8n / credentials / secrets
+.env
+.env.*
+*.env
+credentials.json
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs / temporary files
+*.log
+*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node.js
+node_modules/
+
+# Local n8n data
+.n8n/
+
+# Local exports / backups that may contain secrets
+*credentials*.json
+*secret*.json
+*backup*.json

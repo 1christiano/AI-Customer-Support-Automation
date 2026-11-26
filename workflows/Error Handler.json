@@ -1,0 +1,67 @@
+{
+  "name": "Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "902e63d8-7a9c-4456-9978-9a83e894a944",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "ojimahchristian8@gmail.com",
+        "subject": "🚨 n8n Workflow Error",
+        "emailType": "text",
+        "message": "=🚨 WORKFLOW ERROR\n\nWorkflow:\n{{ $json.workflow.name }}\n\nNode:\n{{ $json.execution.lastNodeExecuted }}\n\nError:\n{{ $json.execution.error.message }}\n\nTime:\n{{ $now.toISO() }}\n\nExecution ID:\n{{ $json.execution.id }}\n\nPlease investigate the failed workflow.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0d3450de-658e-477e-a9c5-b5ab5eea3838",
+      "name": "Send a message",
+      "webhookId": "75d810ba-690a-4b3a-a3a2-3120497f058e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "p20s7PpeZK117dmr",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e98ada6b-b3ec-411b-87fc-ab1ff244b301",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "297821469f959333a8b1382d4fc6fa531ae74f93fd6f9f1d57976f44aa814edc"
+  },
+  "nodeGroups": [],
+  "id": "hlKc7j15PNM8Cfaz",
+  "tags": []
+}
